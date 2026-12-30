@@ -1,68 +1,60 @@
 window.HINAI_CLUB_CONFIG = {
   clubName: "比内ピックルボールクラブ",
   areaLabel: "秋田県大館市｜初心者歓迎",
-  contactEmail: "hinai.pickleball@example.com",
-  venueSummary: "十二所公民館（室内シューズ必須）",
+  venueSummary: "比内エリア 体育館（室内シューズ必須）",
   feeSummary: "体験費：無料／パドル貸出無料",
-
-  // Instagram連携設定
+  contactEmail: "hinai.pickleball@example.com",
+  submitMode: "mailto", // "mailto" | "gas" | "google_form"
+  gasWebhookUrl: "",
+  googleFormActionUrl: "",
+  googleFormEntries: {
+    eventId: "",
+    status: "",
+    name: "",
+    furigana: "",
+    email: "",
+    phone: "",
+    participants: "",
+    experience: "",
+    rental: "",
+    notes: ""
+  },
   instagram: {
     username: "hinai_pickleballclub",
     profileUrl: "https://www.instagram.com/hinai_pickleballclub?lqvp=dmd6NTVtYWM1MHFn",
-    // 埋め込み表示したい投稿URL（最大3件推奨・空配列ならプロフィール誘導カードのみ表示）
-    featuredPostUrls: [
-      // "https://www.instagram.com/p/XXXXXXXXXXX/"
-    ]
+    dmGuideText: "「控えをコピー」を押したあと、InstagramプロフィールからDMで貼り付けて送信してください。",
+    featuredPostUrls: []
   },
-
-  // 送信方法: "gas" | "google_form" | "mailto"
-  submitMode: "mailto",
-
-  // Google Apps Script (WebアプリURL) を使う場合
-  gasWebhookUrl: "",
-
-  // Googleフォームを使う場合（例: https://docs.google.com/forms/d/e/XXXX/formResponse）
-  googleFormActionUrl: "",
-  googleFormEntries: {
-    eventId: "entry.100000001",
-    name: "entry.100000002",
-    furigana: "entry.100000003",
-    email: "entry.100000004",
-    phone: "entry.100000005",
-    participants: "entry.100000006",
-    experience: "entry.100000007",
-    rental: "entry.100000008",
-    notes: "entry.100000009"
-  },
-
-  // 体験会スケジュール（満席時は capacityReached: true）
   sessions: [
     {
-      id: "2027-01-18-am",
-      title: "第1回 初心者・初参加向け体験会",
-      date: "2027年1月18日（月・祝）",
-      time: "09:30 - 11:30",
-      venue: "比内体育館 サブアリーナ",
-      remaining: "残席 4名",
-      capacityReached: false
+      id: "2027-01-17-am",
+      title: "初心者向け体験会",
+      date: "2027年1月17日（日）",
+      time: "10:00〜12:00",
+      venue: "比内体育館",
+      remaining: "残席あり",
+      capacityReached: false,
+      allowWaitlist: true
     },
     {
-      id: "2027-01-24-pm",
-      title: "第2回 一般・経験者ミックス体験会",
+      id: "2027-01-24-am",
+      title: "基礎ラリー・ルール体験",
       date: "2027年1月24日（日）",
-      time: "13:30 - 15:30",
-      venue: "比内体育館 メインコート",
-      remaining: "残席 2名",
-      capacityReached: false
+      time: "10:00〜12:00",
+      venue: "比内体育館",
+      remaining: "満席",
+      capacityReached: true,
+      allowWaitlist: true
     },
     {
-      id: "2027-02-07-am",
-      title: "第3回 ファミリー・シニア歓迎回",
-      date: "2027年2月7日（日）",
-      time: "10:00 - 12:00",
-      venue: "比内体育館 サブアリーナ",
-      remaining: "満席（キャンセル待ち可）",
-      capacityReached: true
+      id: "2027-01-31-pm",
+      title: "週末エンジョイ体験会",
+      date: "2027年1月31日（日）",
+      time: "13:30〜15:30",
+      venue: "比内体育館",
+      remaining: "受付終了",
+      capacityReached: true,
+      allowWaitlist: false
     }
   ]
 };
