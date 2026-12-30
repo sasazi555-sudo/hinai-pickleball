@@ -1,9 +1,9 @@
 window.HINAI_CLUB_CONFIG = {
   clubName: "比内ピックルボールクラブ",
-  areaLabel: "秋田県大館市・比内エリア｜初心者歓迎",
+  areaLabel: "秋田県大館市｜初心者歓迎",
   contactEmail: "hinai.pickleball@example.com",
-  venueSummary: "比内エリア 体育館（室内シューズ必須）",
-  feeSummary: "体験費：500円（税込）／パドル貸出無料",
+  venueSummary: "十二所公民館（室内シューズ必須）",
+  feeSummary: "体験費：無料／パドル貸出無料",
 
   // Instagram連携設定
   instagram: {
