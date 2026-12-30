@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>比内ピックルボールクラブ｜体験会申し込み</title>
-  <meta name="description" content="秋田県大館市・比内エリアの比内ピックルボールクラブ体験会申し込みサイト。Instagram連携・開催日程の選択・申し込み送信に対応。" />
+  <meta name="description" content="秋田県大館市の比内ピックルボールクラブ体験会申し込みサイト。Instagram連携・開催日程の選択・満席キャンセル待ち・申し込み送信に対応。" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -129,6 +129,11 @@
     }
     .btn-submit:hover:not(:disabled) { background: linear-gradient(90deg, var(--accent-dark), #0369a1); }
 
+    .btn-submit.waitlist {
+      background: linear-gradient(90deg, #b45309, #d97706);
+      box-shadow: 0 6px 18px rgba(180, 83, 9, 0.22);
+    }
+
     .btn-outline {
       background: var(--sky-soft);
       color: var(--ink);
@@ -218,7 +223,7 @@
 
     .session-card.full {
       background: #f8fafc;
-      opacity: 0.88;
+      opacity: 0.92;
     }
 
     .session-meta {
@@ -337,6 +342,24 @@
       margin-bottom: 18px;
     }
 
+    .waitlist-banner {
+      background: var(--warn-bg);
+      border: 1px solid #fde047;
+      border-left: 5px solid var(--warn-line);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: var(--warn-ink);
+      margin-bottom: 18px;
+    }
+
+    .waitlist-banner.closed {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      border-left-color: var(--danger-ink);
+      color: var(--danger-ink);
+    }
+
     .result-box {
       margin-top: 16px;
       padding: 16px;
@@ -376,6 +399,12 @@
       margin-top: 10px;
     }
 
+    .dm-guide {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
     dialog {
       border: 1px solid var(--line);
       border-radius: 18px;
@@ -412,7 +441,7 @@
       <div class="cta-row">
         <a class="btn btn-primary" href="#apply">体験会に申し込む</a>
         <a class="btn btn-secondary" href="#sessions">開催日程を見る</a>
-        <a class="btn btn-secondary" id="heroIgLink" href="#" target="_blank" rel="noopener">Instagram（@hinai_pickleballclub）</a>
+        <a class="btn btn-secondary" id="heroIgLink" href="#" target="_blank" rel="noopener noreferrer">Instagram（@hinai_pickleballclub）</a>
       </div>
     </header>
 
@@ -443,10 +472,10 @@
     <section id="instagram" class="card">
       <div class="ig-header">
         <div>
-          <h2 style="margin:0;">Instagram 最新情報</h2>
-          <p class="session-meta" style="margin:2px 0 0;">練習風景や追加日程はInstagramでも発信しています。</p>
+          <h2 style="margin:0;">Instagram 最新情報・連絡先</h2>
+          <p class="session-meta" style="margin:2px 0 0;">練習風景や追加日程の発信、DMでのご相談はこちらから。</p>
         </div>
-        <a class="btn btn-outline" id="igFollowBtn" href="#" target="_blank" rel="noopener">Instagramを開く</a>
+        <a class="btn btn-outline" id="igFollowBtn" href="#" target="_blank" rel="noopener noreferrer">Instagramを開く</a>
       </div>
       <div id="igEmbeds" class="ig-embeds"></div>
     </section>
@@ -456,6 +485,7 @@
       <div id="configNotice" class="notice">
         現在は初期設定（<code>submitMode: "mailto"</code>）です。本番運用前に <code>assets/config.js</code> の連絡先・Instagram・送信先URLを更新してください。
       </div>
+      <div id="waitlistBanner" class="waitlist-banner" hidden></div>
 
       <form id="trialForm" novalidate>
         <div class="field">
@@ -536,15 +566,16 @@
           <pre id="receiptText" class="receipt" hidden></pre>
           <div id="receiptActions" class="receipt-actions" hidden>
             <button type="button" class="btn btn-outline" id="copyReceipt">控えをコピー</button>
-            <a class="btn btn-outline" id="receiptIgLink" href="#" target="_blank" rel="noopener">Instagramでも連絡する</a>
+            <a class="btn btn-outline" id="receiptIgLink" href="#" target="_blank" rel="noopener noreferrer">Instagram DMで連絡する</a>
           </div>
+          <div id="dmGuide" class="dm-guide" hidden></div>
         </div>
       </form>
     </section>
 
     <footer>
       © <span id="year"></span> <span id="footerClub">比内ピックルボールクラブ</span>
-      ｜ <a id="footerIgLink" href="#" target="_blank" rel="noopener">Instagram</a>
+      ｜ <a id="footerIgLink" href="#" target="_blank" rel="noopener noreferrer">Instagram</a>
     </footer>
   </div>
 
@@ -564,33 +595,100 @@
       const cfg = window.HINAI_CLUB_CONFIG || {};
       const sessions = Array.isArray(cfg.sessions) ? cfg.sessions : [];
       const ig = cfg.instagram || {};
-      const igHandle = (ig.username || "hinai_pickleballclub").replace(/^@/, "");
-      const igUrl = ig.profileUrl || `https://www.instagram.com/${igHandle}/`;
 
-      document.getElementById("year").textContent = new Date().getFullYear();
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """)
+          .replace(/'/g, "'");
+      }
+
+      function sanitizeHandle(raw) {
+        return String(raw || "hinai_pickleballclub")
+          .replace(/^@/, "")
+          .replace(/[^a-zA-Z0-9._]/g, "") || "hinai_pickleballclub";
+      }
+
+      function normalizeInstagramProfileUrl(rawUrl, fallbackHandle) {
+        const handle = sanitizeHandle(fallbackHandle);
+        const fallback = `https://www.instagram.com/${handle}/`;
+        if (!rawUrl) return fallback;
+        try {
+          const u = new URL(rawUrl);
+          if (u.protocol !== "https:" && u.protocol !== "http:") return fallback;
+          if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return fallback;
+          u.protocol = "https:";
+          u.search = "";
+          u.hash = "";
+          if (!u.pathname.endsWith("/")) u.pathname += "/";
+          return u.toString();
+        } catch {
+          return fallback;
+        }
+      }
+
+      function isSafeInstagramPostUrl(rawUrl) {
+        try {
+          const u = new URL(rawUrl);
+          if (u.protocol !== "https:") return false;
+          if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return false;
+          return /^\/(p|reel|tv)\/[^/]+\/?$/i.test(u.pathname);
+        } catch {
+          return false;
+        }
+      }
+
+      const igHandle = sanitizeHandle(ig.username);
+      const igUrl = normalizeInstagramProfileUrl(ig.profileUrl, igHandle);
+
+      document.getElementById("year").textContent = String(new Date().getFullYear());
       document.getElementById("heroBadge").textContent = cfg.areaLabel || "初心者歓迎";
       document.getElementById("footerClub").textContent = cfg.clubName || "比内ピックルボールクラブ";
       if (cfg.venueSummary) document.getElementById("venueSummary").textContent = cfg.venueSummary;
       if (cfg.feeSummary) document.getElementById("feeSummary").textContent = cfg.feeSummary;
 
-      document.getElementById("heroIgLink").href = igUrl;
+      ["heroIgLink", "igFollowBtn", "receiptIgLink", "footerIgLink"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.href = igUrl;
+          el.target = "_blank";
+          el.rel = "noopener noreferrer";
+        }
+      });
       document.getElementById("heroIgLink").textContent = `Instagram（@${igHandle}）`;
-      document.getElementById("igFollowBtn").href = igUrl;
-      document.getElementById("receiptIgLink").href = igUrl;
-      document.getElementById("footerIgLink").href = igUrl;
+
+      const dmGuideEl = document.getElementById("dmGuide");
+      dmGuideEl.textContent =
+        ig.dmGuideText ||
+        "「控えをコピー」を押したあと、InstagramプロフィールからDMで貼り付けて送信してください。";
 
       const igEmbedsEl = document.getElementById("igEmbeds");
-      const postUrls = Array.isArray(ig.featuredPostUrls) ? ig.featuredPostUrls.filter(Boolean) : [];
+      const postUrls = Array.isArray(ig.featuredPostUrls)
+        ? ig.featuredPostUrls.filter(isSafeInstagramPostUrl)
+        : [];
+
       if (postUrls.length === 0) {
-        igEmbedsEl.innerHTML = `
-          <div class="ig-fallback">
-            <strong>投稿埋め込みは未設定です。</strong><br />
-            <code>assets/config.js</code> の <code>instagram.featuredPostUrls</code> に投稿URLを追加すると、ここに最新投稿が表示されます。
-            <div style="margin-top:10px;">
-              <a class="link-btn" href="${igUrl}" target="_blank" rel="noopener">@${igHandle} のプロフィールを見る</a>
-            </div>
-          </div>
-        `;
+        const fallbackDiv = document.createElement("div");
+        fallbackDiv.className = "ig-fallback";
+
+        const strong = document.createElement("strong");
+        strong.textContent = "投稿埋め込みは未設定です。";
+        const note = document.createElement("div");
+        note.textContent = "assets/config.js の instagram.featuredPostUrls に個別投稿URL（/p/.../ や /reel/.../）を追加すると、ここに最新投稿が表示されます。";
+        const linkWrap = document.createElement("div");
+        linkWrap.style.marginTop = "10px";
+        const link = document.createElement("a");
+        link.className = "link-btn";
+        link.href = igUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `@${igHandle} のプロフィールを見る`;
+
+        linkWrap.appendChild(link);
+        fallbackDiv.append(strong, document.createElement("br"), note, linkWrap);
+        igEmbedsEl.appendChild(fallbackDiv);
       } else {
         postUrls.forEach((url) => {
           const bq = document.createElement("blockquote");
@@ -601,10 +699,14 @@
           bq.style.width = "100%";
           igEmbedsEl.appendChild(bq);
         });
-        const embedScript = document.createElement("script");
-        embedScript.async = true;
-        embedScript.src = "https://www.instagram.com/embed.js";
-        document.body.appendChild(embedScript);
+        if (!document.querySelector('script[src="https://www.instagram.com/embed.js"]')) {
+          const embedScript = document.createElement("script");
+          embedScript.async = true;
+          embedScript.src = "https://www.instagram.com/embed.js";
+          document.body.appendChild(embedScript);
+        } else if (window.instgrm && window.instgrm.Embeds && typeof window.instgrm.Embeds.process === "function") {
+          window.instgrm.Embeds.process();
+        }
       }
 
       const noticeEl = document.getElementById("configNotice");
@@ -615,66 +717,148 @@
 
       const cardsEl = document.getElementById("sessionCards");
       const selectEl = document.getElementById("sessionSelect");
+      const waitlistBanner = document.getElementById("waitlistBanner");
+      const submitBtn = document.getElementById("submitBtn");
 
       function formatSessionLabel(s) {
-        const mark = s.capacityReached ? "【満席・キャンセル待ち】" : "";
+        const isFull = Boolean(s.capacityReached);
+        const mark = isFull
+          ? (s.allowWaitlist === false ? "【受付終了】" : "【満席・キャンセル待ち】")
+          : "";
         return `${mark}${s.date} ${s.time}｜${s.title}（${s.venue}）`;
+      }
+
+      function getSelectedSession() {
+        return sessions.find((s) => s.id === selectEl.value) || null;
+      }
+
+      function syncWaitlistUI() {
+        const session = getSelectedSession();
+        const isFull = Boolean(session && session.capacityReached);
+        const canWaitlist = isFull && session.allowWaitlist !== false;
+
+        submitBtn.classList.remove("waitlist");
+
+        if (!session) {
+          waitlistBanner.hidden = true;
+          submitBtn.disabled = true;
+          submitBtn.textContent = "開催日程が未設定です";
+          return;
+        }
+
+        if (!isFull) {
+          waitlistBanner.hidden = true;
+          waitlistBanner.classList.remove("closed");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "申し込み内容を送信する";
+          return;
+        }
+
+        waitlistBanner.hidden = false;
+        if (canWaitlist) {
+          waitlistBanner.classList.remove("closed");
+          waitlistBanner.textContent =
+            "選択中の回は満席ですが、キャンセル待ちとして申し込みを受け付けています。空きが出た場合のみご連絡します。";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "キャンセル待ちで申し込む";
+          submitBtn.classList.add("waitlist");
+        } else {
+          waitlistBanner.classList.add("closed");
+          waitlistBanner.textContent =
+            "選択中の回は満席のため受付を終了しています。別の日程を選択するか、Instagramからお問い合わせください。";
+          submitBtn.disabled = true;
+          submitBtn.textContent = "満席のため受付終了";
+        }
       }
 
       function renderSessions(selectedId) {
         cardsEl.innerHTML = "";
         selectEl.innerHTML = "";
 
-        sessions.forEach((s, idx) => {
+        let activeId = selectedId;
+        if (!activeId && sessions.length > 0) {
+          const firstOpen = sessions.find((s) => !s.capacityReached) || sessions[0];
+          activeId = firstOpen.id;
+        }
+
+        sessions.forEach((s) => {
           const opt = document.createElement("option");
           opt.value = s.id;
           opt.textContent = formatSessionLabel(s);
           selectEl.appendChild(opt);
 
+          const isFull = Boolean(s.capacityReached);
+          const canWaitlist = isFull && s.allowWaitlist !== false;
+
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "session-card" + (s.id === selectedId ? " selected" : "") + (s.capacityReached ? " full" : "");
+          btn.className =
+            "session-card" +
+            (s.id === activeId ? " selected" : "") +
+            (isFull ? " full" : "");
+
+          const statusText = s.remaining || (isFull ? (canWaitlist ? "満席・キャンセル待ち" : "受付終了") : "受付中");
+          const actionText = !isFull
+            ? "この日程を選択する"
+            : canWaitlist
+              ? "キャンセル待ちで選択する"
+              : "受付終了（詳細を確認）";
+          const actionColor = isFull ? "#b91c1c" : "#0f766e";
+
           btn.innerHTML = `
-            <span class="status-chip ${s.capacityReached ? "full" : ""}">${s.remaining || ""}</span>
-            <h3 style="margin-top:10px;">${s.title}</h3>
-            <div class="session-meta">${s.date} ${s.time}<br />会場：${s.venue}</div>
-            <div style="font-size:0.86rem;font-weight:700;color:${s.capacityReached ? "#b91c1c" : "#0f766e"};">
-              ${s.capacityReached ? "キャンセル待ちで選択可能" : "この日程を選択する"}
-            </div>
+            <span class="status-chip ${isFull ? "full" : ""}">${escapeHtml(statusText)}</span>
+            <h3 style="margin-top:10px;">${escapeHtml(s.title)}</h3>
+            <div class="session-meta">${escapeHtml(s.date)} ${escapeHtml(s.time)}<br />会場：${escapeHtml(s.venue)}</div>
+            <div style="font-size:0.86rem;font-weight:700;color:${actionColor};">${escapeHtml(actionText)}</div>
           `;
+
           btn.addEventListener("click", () => {
             selectEl.value = s.id;
             renderSessions(s.id);
             document.getElementById("apply").scrollIntoView({ behavior: "smooth", block: "start" });
           });
           cardsEl.appendChild(btn);
-
-          if (idx === 0 && !selectedId) selectedId = s.id;
         });
 
-        if (selectedId) selectEl.value = selectedId;
+        if (activeId) selectEl.value = activeId;
+        syncWaitlistUI();
       }
 
-      const firstOpen = sessions.find((s) => !s.capacityReached) || sessions[0];
-      renderSessions(firstOpen ? firstOpen.id : "");
-
+      renderSessions("");
       selectEl.addEventListener("change", () => renderSessions(selectEl.value));
 
       const policyDialog = document.getElementById("policyDialog");
-      document.getElementById("openPolicy").addEventListener("click", () => policyDialog.showModal());
-      document.getElementById("closePolicy").addEventListener("click", () => policyDialog.close());
+      const openPolicyBtn = document.getElementById("openPolicy");
+      const closePolicyBtn = document.getElementById("closePolicy");
+
+      openPolicyBtn.addEventListener("click", () => {
+        if (typeof policyDialog.showModal === "function") {
+          policyDialog.showModal();
+        } else {
+          policyDialog.setAttribute("open", "");
+        }
+      });
+
+      closePolicyBtn.addEventListener("click", () => {
+        if (typeof policyDialog.close === "function") {
+          policyDialog.close();
+        } else {
+          policyDialog.removeAttribute("open");
+        }
+        openPolicyBtn.focus();
+      });
 
       const form = document.getElementById("trialForm");
-      const submitBtn = document.getElementById("submitBtn");
       const resultBox = document.getElementById("resultBox");
       const resultMessage = document.getElementById("resultMessage");
       const receiptText = document.getElementById("receiptText");
       const receiptActions = document.getElementById("receiptActions");
       const copyBtn = document.getElementById("copyReceipt");
 
-      function buildReceipt(data, session) {
+      function buildReceipt(data, session, applicationType) {
         return [
           `${cfg.clubName || "比内ピックルボールクラブ"} 体験会申し込み控え`,
+          `種別: ${applicationType}`,
           `開催回: ${session ? formatSessionLabel(session) : data.sessionId}`,
           `お名前: ${data.name}${data.furigana ? `（${data.furigana}）` : ""}`,
           `メール: ${data.email}`,
@@ -693,9 +877,11 @@
           receiptText.textContent = receipt;
           receiptText.hidden = false;
           receiptActions.hidden = false;
+          dmGuideEl.hidden = false;
         } else {
           receiptText.hidden = true;
           receiptActions.hidden = true;
+          dmGuideEl.hidden = true;
         }
       }
 
@@ -711,14 +897,25 @@
 
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+
+        const session = getSelectedSession();
+        const isFull = Boolean(session && session.capacityReached);
+        const canWaitlist = isFull && session.allowWaitlist !== false;
+
+        if (isFull && !canWaitlist) {
+          showResult("err", "選択中の開催回は満席のため受付を終了しています。");
+          return;
+        }
+
         if (!form.reportValidity()) {
           showResult("err", "必須項目と同意チェックをご確認ください。");
           return;
         }
 
         const data = Object.fromEntries(new FormData(form).entries());
-        const session = sessions.find((s) => s.id === data.sessionId);
-        const receipt = buildReceipt(data, session);
+        const status = isFull ? "waitlist" : "confirmed";
+        const applicationType = isFull ? "キャンセル待ち" : "通常申込";
+        const receipt = buildReceipt(data, session, applicationType);
 
         submitBtn.disabled = true;
         submitBtn.textContent = "送信中...";
@@ -729,11 +926,20 @@
               method: "POST",
               mode: "no-cors",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({ ...data, sessionLabel: session ? formatSessionLabel(session) : data.sessionId })
+              body: JSON.stringify({
+                ...data,
+                status,
+                applicationType,
+                sessionLabel: session ? formatSessionLabel(session) : data.sessionId
+              })
             });
-            showResult("ok", "申し込みを受け付けました。案内メールをご確認ください。", receipt);
+            showResult(
+              "ok",
+              `${applicationType}の送信リクエストを実行しました。登録状況は案内メールまたはシートをご確認ください。`,
+              receipt
+            );
             form.reset();
-            renderSessions(firstOpen ? firstOpen.id : "");
+            renderSessions(session ? session.id : "");
             return;
           }
 
@@ -742,6 +948,7 @@
             const params = new URLSearchParams();
             const map = {
               eventId: session ? formatSessionLabel(session) : data.sessionId,
+              status: applicationType,
               name: data.name,
               furigana: data.furigana || "",
               email: data.email,
@@ -760,21 +967,28 @@
               headers: { "Content-Type": "application/x-www-form-urlencoded" },
               body: params.toString()
             });
-            showResult("ok", "Googleフォーム経由で申し込みを受け付けました。", receipt);
+            showResult(
+              "ok",
+              `Googleフォーム経由で${applicationType}の送信リクエストを実行しました。`,
+              receipt
+            );
             form.reset();
-            renderSessions(firstOpen ? firstOpen.id : "");
+            renderSessions(session ? session.id : "");
             return;
           }
 
-          const subject = encodeURIComponent(`【体験会申込】${data.name}（${data.participants}）`);
+          const subject = encodeURIComponent(`【体験会${applicationType}】${data.name}（${data.participants}）`);
           const mailto = `mailto:${cfg.contactEmail || "hinai.pickleball@example.com"}?subject=${subject}&body=${encodeURIComponent(receipt)}`;
           window.location.href = mailto;
-          showResult("ok", "メール作成画面を開きました。内容を確認のうえ送信してください。", receipt);
+          showResult(
+            "ok",
+            `メール作成画面を開きました（${applicationType}）。内容を確認のうえ送信してください。`,
+            receipt
+          );
         } catch (err) {
           showResult("err", "送信中にエラーが発生しました。時間をおいて再度お試しください。", receipt);
         } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = "申し込み内容を送信する";
+          syncWaitlistUI();
         }
       });
     })();
